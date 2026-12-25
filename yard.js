@@ -13,6 +13,33 @@
 
   const HEAD = [{ x: -1, y: -3, L: 27, s: 0, b: 1 }, { x: 2, y: -8, L: 27, s: 0, b: 0 }, { x: -1, y: -16, L: 25, s: .34, b: 0 }, { x: 1, y: -16, L: 25, s: -.34, b: 1 }];
 
+  const BUNDLE = { rows: `
+    .........ooo.........ooo.........
+    ........orrlo.......olrro........
+    .......orrrrlo.....olrrrro.......
+    .......orDrrro.....orrrDro.......
+    ........oDDrrro...orrrDDo........
+    .........ooDrrrooorrrDoo.........
+    ...........ooDrrrrrDoo...........
+    .........oooorDrrrDroooo.........
+    .......oolllyoDDrDDocggooo.......
+    .....oollrrlyyoorooccgggmmoo.....
+    ....olrrrrrlyyyyscccgggmmmmmo....
+    ...olrrrrrrsyyyyscccggmmmmmmmo...
+    ..olrrrrrrrsyyyysccccgmmmmmmmmo..
+    .olrrrrrrrsyyyyyscccccsmmmmmmmmo.
+    .orrrrrrrrsyyyyyscccccsmmmmmmmMo.
+    orrrrrrrrssssssssssssssssmmmmmMMo
+    orrrrrDDskbbbbbssttttttssyyyymMMo
+    orrDDDDDsbbbbbbsstttttttsyyyyyYMo
+    oDDDDDDDsbbbbbbsstttttttsyyyyyYYo
+    .oDDDDDDsBbbbbbsstttttTTsyyyyYYo.
+    .oDDDDDDsBBBbbbssttTTTTTsyyYYYYo.
+    ..oDDDDDsBBBBBBssTTTTTTTsYYYYYo..
+    ...ooDDDsBBBBBBssTTTTTTTsYYYoo...
+    .....ooooBBBBBBssTTTTTTToooo.....
+    .........oooooooooooooooo........`, pal: { o: '#3a1530', r: '#d8433a', l: '#f58a64', D: '#9a2440', y: '#f4b94a', Y: '#c9853a', s: '#ffe9c4', c: '#fff3dc', g: '#8fc7a0', m: '#3f9a86', M: '#256a70', k: '#6f95dc', b: '#3f63b8', B: '#2a3f86', t: '#e88fa0', T: '#b85a80' } };
+
   function plan(face, nth, calm, rnd = Math.random) {
     const j = n => (rnd() - .5) * 2 * n, n = face.reduce((a, b) => a + b, 0), wob = calm ? .12 : [.62, .72, .95][nth] + rnd() * .16, STAND = 1.28, fell = STAND + wob + .17;
     const spot = [[25 + j(3), 234 + j(2), .2], [54 + j(3), 243 + j(2), -.12], [82 + j(3), 236 + j(2), .3]], ord = rnd() < .5 ? [0, 1, 2] : [2, 1, 0], o = { face, n: n || 5, nth, calm, fell, end: fell + .05, st: [], ev: [], puffs: [] };
@@ -31,7 +58,7 @@
 
   function body(p, T, t, o) {
     const b = { z: 0, sq: 1, dx: 0, lx: 0, ly: 0, big: 0, shut: 0, wink: 0, br: 0 };
-    if (!p) { const a = K.life(t, 2, o.poke); b.br = a.up; b.shut = a.shut; if (o.hold) b.sq = 1 - .13 * ease(cl(o.hold / .12, 0, 1)); const g = floor(t / 5.3), q = t - g * 5.3; if (g && q < 1.5 && !b.shut) { const k = floor(hs(g, 77) * 4); b.lx = [1, -3, 1, 0][k]; b.ly = [0, 0, -1, -2][k]; } return b; }
+    if (!p) { const a = K.life(t, 2, o.poke); b.br = a.up; b.shut = a.shut; if (o.hold) b.sq = 1 - .13 * ease(cl(o.hold / .12, 0, 1)); const g = floor(t / 5.3), q = t - g * 5.3; if (g && q < 1.5 && !b.shut) { const k = floor(hs(g, 77) * 4); b.lx = [1, -3, 1, 0][k]; b.ly = [0, 0, -1, -2][k]; } if (o.untie) { b.z += hop(o.untie, .1, .26, 12); b.sq += (o.untie < .1 ? -.16 * seg(o.untie, 0, .1) : 0) + thud(o.untie, .36, .2); b.lx = 0; b.ly = o.untie > .1 ? -2 : 0; } return b; }
     const land = p.calm ? 10 : 24; if (T < .13) b.sq = lerp(o.from || 1, .74, ease(T / .13)); else if (T < .2) b.sq = lerp(.74, 1.17, (T - .13) / .07); else if (T < .57) b.sq = lerp(1.17, 1, seg(T, .2, .5)); b.z += hop(T, .15, .42, land); b.sq += thud(T, .57, .24);
     if (T > .16 && T < .62) b.ly = -2; else if (T < 1.02 && T > .16) { b.ly = -2 + round(3 * seg(T, .62, 1)); b.lx = 0; } else if (T >= 1.02 && T < 1.28) { b.ly = 1; b.lx = 1; } else if (T >= 1.28 && T < p.end) { b.lx = 2; b.ly = 1; b.sq += .03 * seg(T, 1.3, 1.6); b.big = T > p.fell - .3 ? 1 : 0; }
     const r = T - p.end; if (r > 0 && T < p.grab) {
@@ -52,9 +79,10 @@
     const z = round(b.z), x = MX + b.dx;
     shadow(MX + 2, MY, floor(z / 7), Q.shadow);
     if (p) p.st.forEach((s, i) => { const c = T - p.grab, away = st.grab && c > .3; if (away) return; if (T >= s.at) { if (i < 3 || T > p.fell) flat(round(s.x) + 1, round(s.y) + 3, 12, Q.shade); else flat(s.bx + 2, s.by, 6, Q.shade); } else if (T > s.at - .5) flat(round(s.bx || s.x), round(s.by || s.y) + 1, 4 + round(6 * (1 - (s.at - T) / .5)), Q.shade); });
-    const hat = d.me(x, MY - z, { pz: abs(b.sq - 1) < .03 ? 1 : max(.62, b.sq), up: b.br, leg: legOf(z), shut: b.shut, lx: 2 + b.lx, ly: b.ly, big: b.big, sq: b.wink ? 2 : 0, gourd: 0 }), lift = p && p.n > 3 && T > p.end ? round(hop(T - p.end, .3, .34, 7)) : 0, gy = hat - 5 - lift; d.gourd(x - 12, gy);
+    const hat = d.me(x, MY - z, { pz: abs(b.sq - 1) < .03 ? 1 : max(.62, b.sq), up: b.br, leg: legOf(z), shut: b.shut, lx: 2 + b.lx, ly: b.ly, big: b.big, sq: b.wink ? 2 : 0, gourd: 0 }), gift = st.gift, lift = p && p.n > 3 && T > p.end ? round(hop(T - p.end, .3, .34, 7)) : 0, gy = hat - 5 - lift; if (!gift) d.gourd(x - 12, gy);
     const pose = (i, on) => { const q = HEAD[i]; if (on) K.gar(x + q.x, gy + q.y, q.L, q.s, q.b); return [x + q.x, gy + q.y]; };
-    if (!p) for (let i = 0; i < 4; i++) pose(i, 1);
+    if (gift) d.art(x - 16, hat - 23 - (st.untie ? round(hop(st.untie, .16, .34, 16)) : 0), BUNDLE.rows, { pal: BUNDLE.pal });
+    else if (!p) for (let i = 0; i < 4; i++) pose(i, 1);
     else {
       puff(p.puffs[0][0], p.puffs[0][1], T - p.puffs[0][2], p.puffs[0][3], Q.puff);
       for (let i = 0; i < 4; i++) {
@@ -71,7 +99,8 @@
       }
       p.puffs.slice(1).forEach(q => puff(q[0], q[1], T - q[2], q[3], Q.puff)); if (p.n > 2 && !p.calm) puff(MX, MY, T - p.end - (p.n > 4 ? .8 : .5), 12, Q.puff); if (st.grab) puff(MX, MY, T - p.grab - .28, 10, Q.puff);
     }
-    if (st.title > 0) K.melt(() => { K.brush('새해 윷점', Q.title, 8, 31, { big: 1, zx: .69, gap: 3, ph: 1 }); K.say('어둑시니 먹콩이의', 12, Q.sub, 77, 15); K.say('세 번 던져 한 해를 본다', 12, Q.sub, 77, 78); }, 1 - st.title);
+    if (gift) { K.say('2027 새해 윷점', 10, Q.head, 77, W.head); K.say('먹콩이가 이고 왔다', 12, Q.sub, 77, 18); K.brushTitle(['친구가', '뽑은 괘'], { y: 35 }).forEach(l => l.put(0, 1, Q.title)); }
+    else if (st.title > 0) K.melt(() => { K.brush('새해 윷점', Q.title, 8, 31, { big: 1, zx: .69, gap: 3, ph: 1 }); K.say('어둑시니 먹콩이의', 12, Q.sub, 77, 15); K.say('세 번 던져 한 해를 본다', 12, Q.sub, 77, 78); }, 1 - st.title);
     if (st.head > 0) K.melt(() => K.say('2027 새해 윷점', 10, Q.head, 77, W.head), 1 - st.head);
     if (!p && st.old) word(st.old, 1, Q.title); if (p) { if (st.old && T < .25) K.melt(() => word(st.old, 1, Q.title), T / .22); if (T > p.word) word(p.n, st.calm ? 1 : seg(T, p.word, p.word + .2), Q.title); }
     YUT.marks(st.marks || [], p && T > p.mark ? { n: p.n, t: T - p.mark } : null, Q.mark, W.marks);

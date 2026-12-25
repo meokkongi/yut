@@ -33,17 +33,20 @@
 
   const L = YUT.times = { dark: .36, eyes: 1.02, sign: 1.55, name: 1.9, nameEnd: 3, year: 3.25, say1: 3.8, say2: 4.15, btn: 4.6, live: 5 };
   const yearSize = YUT.yearSize = (s, c) => wide(s, c, 12) > 142 ? 10 : 12;
+  const lum = h => { const [r, g, b] = K.rgb(h); return .3 * r + .59 * g + .11 * b; }, far = (c, a, b) => abs(lum(c) - lum(a)) >= abs(lum(c) - lum(b)) ? a : b;
+  const BTNS = YUT.btns = { own: [['send', '친구에게 보내기', 5, 82, 1], ['pic', '저장', 89, 29, 0], ['again', '다시', 120, 29, 0]], gift: [['again', '나도 던져 본다', 5, 92, 1], ['pic', '그림 저장', 99, 50, 0]] };
   YUT.letters = (q, list, f, ink, o = {}) => {
-    const S = spots(K.V), calm = YUT.calm, two = S.btn + 23 < K.V.y1; K.say(o.foot && !two ? '먹콩이의 2027 새해 윷점' : '2027 새해 윷점', 10, ink.head, MID, S.head);
-    YUT.marks(list, null, ink.mark, S.marks);
+    const S = spots(K.V), calm = YUT.calm, two = S.btn + 23 < K.V.y1; if (!o.card) K.say(o.gift ? '친구가 뽑은 괘' : o.foot && !two ? '먹콩이의 2027 새해 윷점' : '2027 새해 윷점', 10, ink.head, MID, S.head);
+    if (!o.card) YUT.marks(list, null, ink.mark, S.marks);
     const P = o.plans || K.brushTitle(q.name, { y: S.name }), k1 = calm && f >= L.name ? 1 : cl((f - L.name) / (L.nameEnd - L.name), 0, 1), c = o.sheet;
     if (!c) P.forEach(x => x.put(0, 1, ink.name)); else if (k1 > 0) {
       const all = P.reduce((a, x) => a + x.len, 0), to = k1 * all, from = c.at || 0; let s = 0; if (to > from) { K.into(c, K.V, () => P.forEach(x => { if (to > s && from < s + x.len) x.put(max(0, (from - s) / x.len - .004), min(1, (to - s) / x.len), ink.name); s += x.len; })); c.at = to; } K.paste(c);
     }
-    const rise = a => calm ? 0 : 1 - (f - a) / .28; if (f >= L.sign) sign(q.luck, S.sign, calm ? 9 : f - L.sign, ink.edge); if (q.year && f > L.year) { const z = yearSize(q.year, ink.year); K.melt(() => K.say(q.year, z, ink.year, MID, S.year + (z < 12 ? 1 : 0)), rise(L.year)); }
+    const rise = a => calm ? 0 : 1 - (f - a) / .28; if (f >= L.sign) sign(q.luck, S.sign, calm ? 9 : f - L.sign, ink.edge); if (o.card) return;
+    if (q.year && f > L.year) { const z = yearSize(q.year, ink.year); K.melt(() => K.say(q.year, z, ink.year, MID, S.year + (z < 12 ? 1 : 0)), rise(L.year)); }
     const w = 20 + max(...q.say.map(s => wide(s, ink.say))), x0 = MID - (w >> 1), y0 = S.say + (q.say.length > 1 ? 0 : 6); if (f > L.say1) K.melt(() => face(q.luck, x0, S.say + 5, c ? f : 0, f - L.say1, ink.rim), rise(L.say1)); q.say.forEach((s, i) => { const a = i ? L.say2 : L.say1; if (f > a) K.melt(() => K.say(s, 10, ink.say, x0 + 20, y0 + i * 12, 0), rise(a)); });
-    if (o.btn) K.melt(() => { for (const [s, x, on] of [[o.label || '그림으로 보기', 40, o.down === 'pic'], ['다시 던지기', 114, o.down === 'again']]) { const y = S.btn + (on ? 1 : 0), h = S.tall; K.RC(x - 34, y, 68, h, ink.btn); K.RC(x - 35, y + 1, 70, h - 2, ink.btn); K.say(s, 10, ink.btnText, x, y + 3); } }, rise(L.btn));
-    if (o.foot) { if (two) K.say('어둑시니 먹콩이의 새해 윷점', 10, ink.name, MID, S.btn); K.say('점괘는 이백 년 전 옛 책에서', 10, ink.say, MID, S.btn + (two ? 13 : 4)); }
+    if (o.btn) K.melt(() => { for (const [k, s, x, w, main] of o.note ? [['', o.note, 5, 144, 0]] : BTNS[o.gift ? 'gift' : 'own']) { const y = S.btn + (k && o.down === k ? 1 : 0), h = S.tall, a = main ? ink.name : ink.btn; K.RC(x + 1, y, w - 2, h, a); K.RC(x, y + 1, w, h - 2, a); K.say(s, 10, main ? far(ink.name, ink.btn, ink.btnText) : ink.btnText, x + (w >> 1), y + 3); } }, rise(L.btn));
+    if (o.foot) { const three = S.btn + 37 < K.V.y1, at = 'meokkongi.github.io/yut'; if (two) K.say('어둑시니 먹콩이의 새해 윷점', 10, ink.name, MID, S.btn); if (three) K.say('점괘는 이백 년 전 옛 책에서', 10, ink.say, MID, S.btn + 13); K.say(at, 10, ink.say, MID, S.btn + (three ? 26 : two ? 13 : 4)); }
   };
   YUT.icon = (col, on) => { const x = K.V.x1 - 16, y = K.V.y0 + 4; K.RC(x, y + 3, 2, 3, col); K.RC(x + 2, y + 2, 1, 5, col); K.RC(x + 3, y + 1, 1, 7, col); K.RC(x + 4, y, 1, 9, col); if (on) { K.RC(x + 6, y + 3, 1, 3, col); K.RC(x + 8, y + 1, 1, 1, col); K.RC(x + 9, y + 2, 1, 5, col); K.RC(x + 8, y + 7, 1, 1, col); } else for (let i = 0; i < 4; i++) { K.RC(x + 6 + i, y + 3 + i, 1, 1, col); K.RC(x + 9 - i, y + 3 + i, 1, 1, col); } };
   YUT.still = (k, q, name, o = {}) => { const v = o.vary == null ? q.vary : o.vary; YUT.show(name, o.t || 0, v, { still: !o.t, calm: o.calm, lift: o.lift == null ? spots(K.V).lift : o.lift, poke: o.poke, mood: o.mood }); if (!o.bare) YUT.letters(q, o.list || [...k].map(d => +d === 4 ? 5 : +d), 99, inkOf(name, v), o); if (o.btn && !o.bare) YUT.icon(inkOf(name, v).icon, 1); };
