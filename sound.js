@@ -1,0 +1,18 @@
+(() => {
+  let ac = null, out = null, noise = null, mute = false; try { mute = localStorage.getItem('yutjeom-mute') === '1'; } catch (e) { }
+  const wake = () => { try { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = mute ? 0 : 1.1; const k = ac.createDynamicsCompressor(); out.connect(k); k.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') { const p = ac.resume(); p && p.catch && p.catch(() => { }); } } catch (e) { ac = null; } };
+  const tone = (ty, a, b, d, v, w = 0) => { const t = ac.currentTime + .004 + w, o = ac.createOscillator(), q = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + d); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .004); q.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(q); q.connect(out); o.start(t); o.stop(t + d + .03); };
+  const hiss = (ty, a, b, d, v, w = 0, Q = .8) => { const t = ac.currentTime + .004 + w, o = ac.createBufferSource(), f = ac.createBiquadFilter(), q = ac.createGain(); o.buffer = noise; o.loop = true; f.type = ty; f.Q.value = Q; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + d); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .003); q.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(f); f.connect(q); q.connect(out); o.start(t, Math.random() * .7); o.stop(t + d + .03); };
+  const S = {
+    clack: (p = 1, v = 1) => { tone('triangle', 860 * p, 610 * p, .07, .72 * v); tone('sine', 1710 * p, 1500 * p, .04, .3 * v); hiss('bandpass', 2300 * p, 1500, .03, .7 * v); },
+    toss: () => { hiss('bandpass', 420, 1500, .24, .7); tone('sine', 150, 260, .12, .4); },
+    snow: (v = 1) => { hiss('lowpass', 1000, 240, .16, 1 * v); tone('sine', 120, 55, .11, .5 * v); },
+    step: (v = 1) => { for (let i = 0; i < 4; i++) hiss('bandpass', 2100 - i * 260, 1200, .04, .9 * v, i * .028 + Math.random() * .008, 2.4); hiss('lowpass', 800, 260, .14, .8 * v); },
+    tok: (p = 1) => { tone('triangle', 540 * p, 430 * p, .05, .36); hiss('bandpass', 1500, 1100, .024, .3); },
+    pick: n => { const f = [0, 220, 247, 294, 392, 440][n] || 220; tone('triangle', f, f * .995, .6, .34); tone('sine', f * 2, f * 1.99, .34, .12); if (n > 3) { tone('triangle', f * 1.5, f * 1.49, .55, .2, .09); tone('triangle', f * 2, f * 1.99, .8, .2, .18); } },
+    bell: () => { for (const [k, v, d] of [[.5, .08, 1.5], [1, .2, 1.25], [2.01, .08, .9], [2.76, .06, .7], [5.4, .025, .4]]) tone('sine', 784 * k, 784 * k * .998, d, v); },
+    sign: k => { const ting = (f, v, d, w) => { tone('sine', f, f * .998, d, v, w); tone('sine', f * 2.76, f * 2.75, d * .4, v * .28, w); }; if (k === 'good') { ting(1046.5, .1, .9, 0); ting(1568, .11, 1.5, .13); } else if (k === 'care') { ting(587.3, .13, .8, 0); ting(493.9, .11, 1.3, .2); } else ting(784, .15, 1.1, 0); },
+    ink: () => hiss('bandpass', 2600, 1500, .16, .2, 0, 1.2), press: () => { tone('triangle', 520, 430, .05, .22); }
+  };
+  YUT.sound = { wake, get mute() { return mute; }, set mute(v) { mute = v; try { localStorage.setItem('yutjeom-mute', v ? '1' : '0'); } catch (e) { } if (ac) out.gain.setTargetAtTime(v ? 0 : 1.1, ac.currentTime, .02); }, play(n, ...a) { if (!ac || ac.state !== 'running' || mute) return; try { S[n](...a); } catch (e) { } }, rest(on) { if (ac) try { (on ? ac.suspend() : ac.resume()).catch(() => { }); } catch (e) { } } };
+})();
